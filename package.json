@@ -1,0 +1,48 @@
+{
+  "name": "motion-vector-glitch",
+  "version": "1.0.0",
+  "description": "Infinite Storage Glitch — 用運動向量把資料編進影片 (Motion Vector Edition)，含 CLI 與 GUI",
+  "main": "electron-main.js",
+  "bin": {
+    "isg": "bin/isg.js"
+  },
+  "author": "thumb2086",
+  "license": "MIT",
+  "keywords": ["motion-vector", "video", "encode", "decode", "steganography", "glitch", "infinite-storage", "electron", "gui"],
+  "scripts": {
+    "start": "electron .",
+    "gui": "electron .",
+    "build": "electron-builder --win",
+    "build:win": "electron-builder --win",
+    "dist": "electron-builder",
+    "test": "cd tests && python test_e2e.py"
+  },
+  "devDependencies": {
+    "electron": "^43.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.thumb2086.motion-vector-glitch",
+    "productName": "MotionVectorGlitch",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron-main.js",
+      "preload.js",
+      "gui/**/*",
+      "main.py",
+      "mv_encoder.py",
+      "mv_decoder.py",
+      "mv_utils.py",
+      "bin/**/*",
+      "requirements.txt"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    }
+  }
+}

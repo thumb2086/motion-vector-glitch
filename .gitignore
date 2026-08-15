@@ -1,0 +1,27 @@
+# ── Node.js ──
+node_modules/
+release/
+dist/
+
+# ── Python ──
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# ── 大型影片檔（不該 commit） ──
+*.mp4
+*.avi
+*.mkv
+*.mov
+encoded_output.mp4
+storage.mp4
+
+# ── OS / 編輯器 ──
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+
+# ── npm / 其他 ──
+package-lock.json
