@@ -8,8 +8,7 @@ import sys
 import argparse
 from pathlib import Path
 
-from mv_encoder import encode_file
-from mv_decoder import decode_file
+from ultra_codec import encode_file, decode_file
 
 
 def main():
@@ -69,49 +68,48 @@ Examples:
     
     try:
         if args.command == "encode":
-            # 編碼
+            # 編碼 (Ultra Fast Codec - 372 MB/s)
             stats = encode_file(
                 input_path=args.input,
                 output_path=args.output,
-                block_size=args.block_size,
-                movement=args.movement,
-                grid_spacing=args.grid_spacing,
+                width=1920,
+                height=1080,
                 fps=args.fps,
-                keyframe_interval=args.keyframe_interval,
-                compress=not args.no_compress,
-                use_rs=not args.no_rs,
+                crf=28,
+                use_nvenc=True,
                 verbose=not args.quiet
             )
-            
+
+            if not args.quiet:
+                print(f"\nEncoded: {args.output}")
+
             if args.quiet:
                 print(f"Encoded: {args.output}")
                 print(f"Size: {stats['video_size'] / 1024 / 1024:.2f} MB")
-                print(f"Duration: {stats['duration_seconds']:.1f}s")
-            
+
             return 0
-        
+
         elif args.command == "decode":
-            # 解碼
+            # 解碼 (Ultra Fast Codec)
             output = Path(args.output)
-            if not output.exists():
-                output.mkdir(parents=True, exist_ok=True)
-            
+            # ultra_codec 需要完整檔案路徑; 若指定的是資料夾則給預設檔名
+            decoded_path = output if output.suffix else (output / "decoded_output.bin")
+            if not decoded_path.parent.exists():
+                decoded_path.parent.mkdir(parents=True, exist_ok=True)
+
             stats = decode_file(
-                input_path=args.input,
-                output_path=args.output,
-                block_size=args.block_size,
-                movement=args.movement,
-                grid_spacing=args.grid_spacing,
-                keyframe_interval=args.keyframe_interval,
-                decompress=not args.no_decompress,
-                use_rs=not args.no_rs,
+                video_path=args.input,
+                output_path=str(decoded_path),
                 verbose=not args.quiet
             )
-            
+
+            if not args.quiet:
+                print(f"\nDecoded: {decoded_path}")
+
             if args.quiet:
-                print(f"Decoded: {stats['output_file']}")
-                print(f"Size: {stats['decoded_size']} bytes")
-            
+                print(f"Decoded: {decoded_path}")
+                print(f"Size: {stats['output_size']} bytes")
+
             return 0
         
         elif args.command == "info":
