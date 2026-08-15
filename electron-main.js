@@ -3,6 +3,10 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 
+// Windows 主控台預設 cp950 無法編碼部分字元，強制 Python 子程序使用 UTF-8
+process.env.PYTHONUTF8 = '1';
+process.env.PYTHONIOENCODING = 'utf-8';
+
 //
 // 主視窗
 //
