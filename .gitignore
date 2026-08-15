@@ -1,6 +1,7 @@
 # ── Node.js ──
 node_modules/
 release/
+release_download/
 dist/
 
 # ── Python ──
