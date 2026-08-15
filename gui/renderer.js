@@ -33,21 +33,36 @@ function getNum(id, fallback) {
   return Number.isFinite(v) ? v : fallback;
 }
 
+// 目前正在執行的 log 區塊 (供即時進度串流寫入)
+let activeLogId = null;
+
+function appendProgress(text) {
+  if (!activeLogId) return;
+  const el = document.getElementById(activeLogId);
+  el.textContent += text;
+  el.scrollTop = el.scrollHeight;
+}
+
+// 接收主程序即時推送的 Python 輸出 (含 tqdm 進度條)
+window.electronAPI.onProgress((text) => appendProgress(text));
+
 async function runTask(apiCall, args, { logId, resultId, resultTitle }) {
   hideResult(resultId);
   log(logId, '── 開始執行 ──');
+  activeLogId = logId;
   try {
     const data = await apiCall(args);
     const { stdout } = data;
-    if (stdout) log(logId, stdout.trim());
 
-    // 從輸出中抓出路徑 (Encode 的 "Output: xxx" / "Encoded: xxx")
+    // 從輸出中抓出路徑 (Encode 的 "Output: xxx" / "Encoded: xxx" / "Decoded: xxx")
     const m = stdout.match(/(?:Encoded|Output|Decoded):\s*(.+)/);
     const path = m ? m[1].trim() : (args.output || '');
     if (path) showResult(resultId, resultTitle, path);
     log(logId, '── 完成 ✅ ──');
   } catch (err) {
-    log(logId, `❌ 錯誤: ${err.message}`);
+    log(logId, `\n❌ 錯誤: ${err.message}`);
+  } finally {
+    activeLogId = null;
   }
 }
 

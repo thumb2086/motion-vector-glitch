@@ -41,33 +41,29 @@ app.on('window-all-closed', () => {
   }
 });
 
-// Handle encode request
-ipcMain.handle('encode-file', async (event, args) => {
+// 執行 Python 指令並即時把輸出推送到 renderer
+function runPython(event, args, pythonArgs) {
   return new Promise((resolve, reject) => {
-    const pythonProcess = spawn('python', [
-      path.join(__dirname, 'main.py'),
-      'encode',
-      args.input,
-      '-o', args.output,
-      '--block-size', args.blockSize.toString(),
-      '--movement', args.movement.toString(),
-      '--grid-spacing', args.gridSpacing.toString(),
-      '--fps', args.fps.toString(),
-      '--keyframe-interval', args.keyframeInterval.toString(),
-      ...(args.noCompress ? ['--no-compress'] : []),
-      ...(args.noRS ? ['--no-rs'] : []),
-      ...(args.quiet ? ['-q'] : [])
-    ]);
+    const pythonProcess = spawn('python', [path.join(__dirname, 'main.py'), ...pythonArgs]);
 
     let stdout = '';
     let stderr = '';
 
     pythonProcess.stdout.on('data', (data) => {
-      stdout += data.toString();
+      const text = data.toString();
+      stdout += text;
+      event.sender.send('task-progress', text);
     });
 
     pythonProcess.stderr.on('data', (data) => {
-      stderr += data.toString();
+      const text = data.toString();
+      stderr += text;
+      event.sender.send('task-progress', text); // tqdm 進度條寫在 stderr
+    });
+
+    pythonProcess.on('error', (err) => {
+      event.sender.send('task-progress', `\n[啟動失敗] ${err.message}\n`);
+      reject(err);
     });
 
     pythonProcess.on('close', (code) => {
@@ -78,74 +74,44 @@ ipcMain.handle('encode-file', async (event, args) => {
       resolve({ stdout, stderr });
     });
   });
+}
+
+// Handle encode request
+ipcMain.handle('encode-file', async (event, args) => {
+  return runPython(event, args, [
+    'encode',
+    args.input,
+    '-o', args.output,
+    '--block-size', args.blockSize.toString(),
+    '--movement', args.movement.toString(),
+    '--grid-spacing', args.gridSpacing.toString(),
+    '--fps', args.fps.toString(),
+    '--keyframe-interval', args.keyframeInterval.toString(),
+    ...(args.noCompress ? ['--no-compress'] : []),
+    ...(args.noRS ? ['--no-rs'] : []),
+    ...(args.quiet ? ['-q'] : [])
+  ]);
 });
 
 // Handle decode request
 ipcMain.handle('decode-file', async (event, args) => {
-  return new Promise((resolve, reject) => {
-    const pythonProcess = spawn('python', [
-      path.join(__dirname, 'main.py'),
-      'decode',
-      args.input,
-      '-o', args.output,
-      '--block-size', args.blockSize.toString(),
-      '--movement', args.movement.toString(),
-      '--grid-spacing', args.gridSpacing.toString(),
-      '--keyframe-interval', args.keyframeInterval.toString(),
-      ...(args.noDecompress ? ['--no-decompress'] : []),
-      ...(args.noRS ? ['--no-rs'] : []),
-      ...(args.quiet ? ['-q'] : [])
-    ]);
-
-    let stdout = '';
-    let stderr = '';
-
-    pythonProcess.stdout.on('data', (data) => {
-      stdout += data.toString();
-    });
-
-    pythonProcess.stderr.on('data', (data) => {
-      stderr += data.toString();
-    });
-
-    pythonProcess.on('close', (code) => {
-      if (code !== 0) {
-        reject(new Error(`Process exited with code ${code}: ${stderr}`));
-        return;
-      }
-      resolve({ stdout, stderr });
-    });
-  });
+  return runPython(event, args, [
+    'decode',
+    args.input,
+    '-o', args.output,
+    '--block-size', args.blockSize.toString(),
+    '--movement', args.movement.toString(),
+    '--grid-spacing', args.gridSpacing.toString(),
+    '--keyframe-interval', args.keyframeInterval.toString(),
+    ...(args.noDecompress ? ['--no-decompress'] : []),
+    ...(args.noRS ? ['--no-rs'] : []),
+    ...(args.quiet ? ['-q'] : [])
+  ]);
 });
 
 // Handle info request
 ipcMain.handle('info-file', async (event, args) => {
-  return new Promise((resolve, reject) => {
-    const pythonProcess = spawn('python', [
-      path.join(__dirname, 'main.py'),
-      'info',
-      args.input
-    ]);
-
-    let stdout = '';
-    let stderr = '';
-
-    pythonProcess.stdout.on('data', (data) => {
-      stdout += data.toString();
-    });
-
-    pythonProcess.stderr.on('data', (data) => {
-      stderr += data.toString();
-    });
-
-    pythonProcess.on('close', (code) => {
-      if (code !== 0) {
-        reject(new Error(`Process exited with code ${code}: ${stderr}`));
-        return;
-      }
-      resolve({ stdout, stderr });
-    });
-  });
+  return runPython(event, args, ['info', args.input]);
 });
 
 // ── 檔案對話框 ──────────────────────────────────────────────
