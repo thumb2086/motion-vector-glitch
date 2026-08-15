@@ -44,7 +44,7 @@ app.on('window-all-closed', () => {
 // 執行 Python 指令並即時把輸出推送到 renderer
 function runPython(event, args, pythonArgs) {
   return new Promise((resolve, reject) => {
-    const pythonProcess = spawn('python', [path.join(__dirname, 'main.py'), ...pythonArgs]);
+    const pythonProcess = spawn('python', ['-u', path.join(__dirname, 'main.py'), ...pythonArgs]);
 
     let stdout = '';
     let stderr = '';

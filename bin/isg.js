@@ -105,7 +105,7 @@ function main() {
     }
   }
 
-  const child = spawn(pythonCmd, [MAIN_PY, ...args], { stdio: 'inherit' });
+  const child = spawn(pythonCmd, ['-u', MAIN_PY, ...args], { stdio: 'inherit' });
 
   child.on('close', (code) => {
     // 編碼完成再印一次絕對路徑，確保你一眼看到
